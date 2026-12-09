@@ -14,14 +14,17 @@
 #include "dfmessages/Types.hpp"
 #include "serialization/Serialization.hpp"
 
+#include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace dunedaq {
 namespace dfmessages {
 
 struct DataflowStatus
 {
+
   TriggerId trigger_id{};             ///< The TriggerId of the TriggerRecord that this status is associated with
   size_t iteration_number{ 0 };       ///< The iteration number associated with this state
   std::string decision_destination{}; ///< The connection name for the TriggerDecision destination
@@ -29,15 +32,17 @@ struct DataflowStatus
 
   trigger_type_t trigger_type_mask{ 0 };
 
-  bool is_busy{ false }; ///< Whether the dataflow is currently busy (i.e. above the high water mark)
+  bool is_busy{ false };  ///< Whether the dataflow is currently busy (i.e. above the high water mark)
+  bool in_error{ false }; ///< Whether the dataflow should be considered to be in an error state
   size_t busy_threshold{ 0 };
   size_t free_threshold{ 0 };
   std::set<TriggerId> triggers_building;
   std::set<TriggerId> triggers_writing;
-  std::set<TriggerId> recently_completed_triggers; ///< The set of trigger numbers that have recently completed
-                                                   ///< (i.e. have been written to disk)
-  size_t trigger_records_processed{ 0 };           ///< The total number of TriggerRecords processed for the current run
-  size_t data_size_written{ 0 };                   ///< The total size of data written for the current run, in bytes
+  // NOLINTNEXTLINE(build/unsigned)
+  std::map<TriggerId, uint16_t> recently_completed_triggers; ///< The set of trigger numbers that have recently
+                                                             ///< completed (i.e. have been written to disk)
+  size_t trigger_records_processed{ 0 }; ///< The total number of TriggerRecords processed for the current run
+  size_t data_size_written{ 0 };         ///< The total size of data written for the current run, in bytes
 
   DUNE_DAQ_SERIALIZE(DataflowStatus,
                      trigger_id,
@@ -46,6 +51,7 @@ struct DataflowStatus
                      request_destination,
                      trigger_type_mask,
                      is_busy,
+                     in_error,
                      busy_threshold,
                      free_threshold,
                      triggers_building,
